@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web Viewer Cá Nhân</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    /* Tránh nháy giao diện thiết lập khi PowerPoint đang mở chế độ trình chiếu F5 */
+    body.booting #setup,
+    body.booting #editBar,
+    body.booting #frame {
+      display: none !important;
+    }
+
+    #frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: none;
+      background: #ffffff;
+    }
+
+    #setup {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      padding: 12px 14px;
+      gap: 8px;
+      background: #f8fafc;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .header h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+      white-space: nowrap;
+    }
+
+    .count-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 500;
+      background: #ffffff;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    .icon-btn.primary-outline {
+      color: #1d4ed8;
+      border-color: #93c5fd;
+      background: #eff6ff;
+    }
+
+    .icon-btn.primary-outline:hover {
+      background: #dbeafe;
+    }
+
+    #backBtn { display: none; }
+
+    #searchInput,
+    #urlInput {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 13px;
+      background: #ffffff;
+      color: #0f172a;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    #searchInput:focus,
+    #urlInput:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+    }
+
+    #groupFilters {
+      display: none;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 5px;
+      padding-bottom: 2px;
+      flex-shrink: 0;
+    }
+
+    .chip {
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #475569;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .chip:hover {
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+
+    .chip.active {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+
+    #modelList {
+      flex: 1;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-height: 76px;
+    }
+
+    .model-item {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      background: #ffffff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .model-item:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+    }
+
+    .model-item.active {
+      background: #dbeafe;
+      border-color: #2563eb;
+    }
+
+    .model-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .group-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .model-path {
+      font-size: 11px;
+      color: #64748b;
+      word-break: break-all;
+    }
+
+    .list-msg {
+      margin: auto;
+      padding: 14px;
+      text-align: center;
+      font-size: 12px;
+      color: #64748b;
+      line-height: 1.5;
+    }
+
+    .divider {
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      flex-shrink: 0;
+    }
+
+    .row {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    #urlInput { flex: 1; }
+
+    #loadBtn {
+      padding: 7px 14px;
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+
+    #loadBtn:hover { background: #1d4ed8; }
+
+    #status {
+      font-size: 11px;
+      color: #64748b;
+      min-height: 15px;
+      flex-shrink: 0;
+    }
+
+    #status.error { color: #dc2626; }
+    #status.ok { color: #059669; }
+
+    /* Thanh nút mờ ở góc trên bên phải (chỉ hiện ở chế độ Edit, tự ẩn 100% khi F5) */
+    #editBar {
+      position: fixed;
+      top: 8px;
+      right: 8px;
+      z-index: 999;
+      display: none;
+      align-items: center;
+      gap: 4px;
+      opacity: 0.24;
+      transition: opacity 0.2s ease;
+    }
+
+    #editBar:hover,
+    #editBar:focus-within {
+      opacity: 1;
+    }
+
+    .float-btn {
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.94);
+      color: #334155;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    .float-btn:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+
+    /* Khi trình chiếu (Slide Show / Reading View): ẩn tuyệt đối mọi thành phần điều khiển */
+    body.presenting #editBar,
+    body.presenting #setup {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="booting">
+  <div id="setup">
+    <div class="header">
+      <div class="header-left">
+        <h3>Kho mô hình 3D</h3>
+        <span id="modelCount" class="count-pill">0</span>
+      </div>
+      <div class="header-actions">
+        <button id="backBtn" class="icon-btn primary-outline" type="button" title="Quay lại mô hình đang hiển thị">← Quay lại</button>
+        <button id="refreshBtn" class="icon-btn" type="button" title="Tải lại danh sách từ GitHub">↻ Làm mới</button>
+      </div>
+    </div>
+
+    <input id="searchInput" type="text" placeholder="Tìm theo tên tiếng Việt, lớp hoặc tên tệp..." autocomplete="off" />
+    <div id="groupFilters"></div>
+
+    <div id="modelList">
+      <div class="list-msg">Đang tải danh sách mô hình...</div>
+    </div>
+
+    <div class="divider">Hoặc dán đường link bất kỳ (HTTPS)</div>
+    <div class="row">
+      <input id="urlInput" type="text" placeholder="https://enlish09.github.io/hinh-3d/... hoặc GeoGebra" autocomplete="off" />
+      <button id="loadBtn" type="button">Hiển thị</button>
+    </div>
+    <div id="status">Link tự lưu theo từng slide và tự ẩn toàn bộ nút khi bấm F5.</div>
+  </div>
+
+  <div id="editBar">
+    <button id="reloadFrameBtn" class="float-btn" type="button" title="Tải lại mô hình (đặt lại góc nhìn)">↻</button>
+    <button id="editBtn" class="float-btn" type="button" title="Chọn mô hình khác hoặc đổi link">Đổi hình</button>
+  </div>
+
+  <iframe id="frame" allowfullscreen allow="fullscreen; accelerometer; gyroscope"></iframe>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Cấu hình kho GitHub chứa mô hình 3D
+      const GITHUB_USER = "enlish09";
+      const GITHUB_REPO = "hinh-3d";
+      const GITHUB_BRANCH = "main";
+
+      const PAGES_BASE = `https://${GITHUB_USER}.github.io/${GITHUB_REPO}/`;
+      const API_URL = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/git/trees/${GITHUB_BRANCH}?recursive=1`;
+      const EXCLUDED_FILES = new Set(["viewer.html", "index.html", "404.html"]);
+
+      const setupEl = document.getElementById("setup");
+      const frameEl = document.getElementById("frame");
+      const modelListEl = document.getElementById("modelList");
+      const modelCountEl = document.getElementById("modelCount");
+      const groupFiltersEl = document.getElementById("groupFilters");
+      const searchInput = document.getElementById("searchInput");
+      const refreshBtn = document.getElementById("refreshBtn");
+      const backBtn = document.getElementById("backBtn");
+      const urlInput = document.getElementById("urlInput");
+      const loadBtn = document.getElementById("loadBtn");
+      const editBarEl = document.getElementById("editBar");
+      const editBtn = document.getElementById("editBtn");
+      const reloadFrameBtn = document.getElementById("reloadFrameBtn");
+      const statusEl = document.getElementById("status");
+
+      let isPresenting = false;
+      let viewModeResolved = false;
+      let inPowerPoint = false;
+      let currentUrl = "";
+      let allModels = [];
+      let activeGroup = "";
+      let modelsLoaded = false;
+
+      const isLocalHost =
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1";
+
+      function setStatus(text, type) {
+        statusEl.textContent = text;
+        statusEl.className = type || "";
+      }
+
+      function stripAccents(str) {
+        return (str || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/đ/g, "d")
+          .replace(/Đ/g, "D")
+          .toLowerCase();
+      }
+
+      function normalizeUrl(raw) {
+        let url = (raw || "").trim();
+        if (!url) return { url: "", error: "" };
+
+        // Loại bỏ lỗi hay gặp khi dán lặp "https://https://"
+        url = url.replace(/^(https?:\/\/)+/i, function (match) {
+          return /^http:\/\//i.test(match) && !/^https:\/\//i.test(match)
+            ? "http://"
+            : "https://";
+        });
+
+        // Chặn giao thức không an toàn (javascript:, data:, file:, ...)
+        if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(url) && !/^https?:\/\//i.test(url)) {
+          return { url: "", error: "Chỉ hỗ trợ đường link web bắt đầu bằng https://." };
+        }
+
+        if (!/^https?:\/\//i.test(url)) {
+          url = "https://" + url;
+        }
+
+        let parsed;
+        try {
+          parsed = new URL(url);
+        } catch (e) {
+          return { url: "", error: "Đường link không hợp lệ. Vui lòng kiểm tra lại." };
+        }
+
+        // Tự động chuyển link YouTube thường sang link nhúng sạch
+        const host = parsed.hostname.toLowerCase();
+        if ((host === "www.youtube.com" || host === "youtube.com" || host === "m.youtube.com") && parsed.pathname === "/watch") {
+          const v = parsed.searchParams.get("v");
+          if (v) url = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(v);
+        } else if (host === "youtu.be" && parsed.pathname.length > 1) {
+          const v = parsed.pathname.slice(1).split("/")[0];
+          if (v) url = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(v);
+        }
+
+        const warning = parsed.protocol === "http:" && !isLocalHost
+          ? "Lưu ý: PowerPoint thường chặn link http:// không bảo mật; hãy ưu tiên https://."
+          : "";
+
+        return { url: url, error: "", warning: warning };
+      }
+
+      function buildModelUrl(filePath) {
+        if (/^https?:\/\//i.test(filePath)) return filePath;
+        const clean = String(filePath).replace(/^\/+/, "");
+        const encoded = clean.split("/").map(encodeURIComponent).join("/");
+        if (isLocalHost) {
+          return new URL(encoded, window.location.href).href;
+        }
+        return PAGES_BASE + encoded;
+      }
+
+      function formatAutoModel(filePath) {
+        const parts = filePath.split("/");
+        const fileName = parts.pop();
+        const folder = parts.join("/");
+        const title = fileName
+          .replace(/(\.html?)+$/i, "")
+          .replace(/[_-]+/g, " ")
+          .trim();
+        return {
+          title: title || fileName,
+          group: folder || "",
+          path: filePath,
+          url: buildModelUrl(filePath),
+          fromCatalog: false
+        };
+      }
+
+      function renderGroupFilters() {
+        const groups = [];
+        const seen = new Set();
+        allModels.forEach(function (m) {
+          if (m.group && !seen.has(m.group)) {
+            seen.add(m.group);
+            groups.push(m.group);
+          }
+        });
+
+        groupFiltersEl.textContent = "";
+        if (groups.length <= 1) {
+          groupFiltersEl.style.display = "none";
+          activeGroup = "";
+          return;
+        }
+
+        groupFiltersEl.style.display = "flex";
+        const allChip = document.createElement("button");
+        allChip.type = "button";
+        allChip.className = "chip" + (activeGroup === "" ? " active" : "");
+        allChip.textContent = "Tất cả";
+        allChip.addEventListener("click", function () {
+          activeGroup = "";
+          renderGroupFilters();
+          renderModels();
+        });
+        groupFiltersEl.appendChild(allChip);
+
+        groups.forEach(function (g) {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "chip" + (activeGroup === g ? " active" : "");
+          chip.textContent = g;
+          chip.addEventListener("click", function () {
+            activeGroup = g;
+            renderGroupFilters();
+            renderModels();
+          });
+          groupFiltersEl.appendChild(chip);
+        });
+      }
+
+      function renderModels() {
+        const keyword = stripAccents(searchInput.value.trim());
+        const filtered = allModels.filter(function (m) {
+          if (activeGroup && m.group !== activeGroup) return false;
+          if (!keyword) return true;
+          return (
+            stripAccents(m.title).includes(keyword) ||
+            stripAccents(m.group).includes(keyword) ||
+            stripAccents(m.path).includes(keyword)
+          );
+        });
+
+        modelCountEl.textContent = String(filtered.length);
+        modelListEl.textContent = "";
+
+        if (filtered.length === 0) {
+          const msg = document.createElement("div");
+          msg.className = "list-msg";
+          msg.textContent = allModels.length === 0
+            ? "Chưa có mô hình nào. Hãy kiểm tra tệp models.json hoặc dán link trực tiếp ở ô bên dưới."
+            : "Không có mô hình nào khớp từ khóa tìm kiếm.";
+          modelListEl.appendChild(msg);
+          return;
+        }
+
+        filtered.forEach(function (m) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "model-item" + (currentUrl === m.url ? " active" : "");
+
+          const titleRow = document.createElement("div");
+          titleRow.className = "model-title";
+
+          if (m.group) {
+            const badge = document.createElement("span");
+            badge.className = "group-badge";
+            badge.textContent = m.group;
+            titleRow.appendChild(badge);
+          }
+
+          const titleText = document.createElement("span");
+          titleText.textContent = m.title;
+          titleRow.appendChild(titleText);
+
+          const pathEl = document.createElement("div");
+          pathEl.className = "model-path";
+          pathEl.textContent = m.path;
+
+          btn.appendChild(titleRow);
+          btn.appendChild(pathEl);
+
+          btn.addEventListener("click", function () {
+            saveAndLoad(m.url);
+          });
+
+          modelListEl.appendChild(btn);
+        });
+      }
+
+      async function fetchCatalogJson() {
+        const candidates = [
+          new URL("models.json", window.location.href).href + "?t=" + Date.now()
+        ];
+        if (!isLocalHost && candidates[0].indexOf(PAGES_BASE) !== 0) {
+          candidates.push(PAGES_BASE + "models.json?t=" + Date.now());
+        }
+
+        for (let i = 0; i < candidates.length; i++) {
+          try {
+            const res = await fetch(candidates[i], { cache: "no-store" });
+            if (res.ok) {
+              const data = await res.json();
+              if (Array.isArray(data)) return data;
+            }
+          } catch (e) {
+            // Thử nguồn tiếp theo
+          }
+        }
+        return [];
+      }
+
+      async function loadAllModels() {
+        modelsLoaded = true;
+        modelListEl.textContent = "";
+        const loading = document.createElement("div");
+        loading.className = "list-msg";
+        loading.textContent = "Đang tải danh sách mô hình...";
+        modelListEl.appendChild(loading);
+
+        const mergedMap = new Map();
+        const ordered = [];
+
+        // 1. Ưu tiên đọc danh mục tiếng Việt cố định từ models.json (không giới hạn lượt tải)
+        const catalogItems = await fetchCatalogJson();
+        catalogItems.forEach(function (item) {
+          if (!item || !item.file) return;
+          const cleanPath = String(item.file).replace(/^\/+/, "");
+          const key = cleanPath.toLowerCase();
+          if (mergedMap.has(key)) return;
+          const modelObj = {
+            title: item.title || cleanPath,
+            group: item.group || "",
+            path: cleanPath,
+            url: buildModelUrl(cleanPath),
+            fromCatalog: true
+          };
+          mergedMap.set(key, modelObj);
+          ordered.push(modelObj);
+        });
+
+        // 2. Quét bổ sung các tệp .html mới trên GitHub chưa kịp khai báo trong models.json
+        if (!isLocalHost) {
+          try {
+            const apiRes = await fetch(API_URL, { cache: "no-store" });
+            if (apiRes.ok) {
+              const data = await apiRes.json();
+              const tree = Array.isArray(data.tree) ? data.tree : [];
+              tree.forEach(function (item) {
+                if (
+                  item.type === "blob" &&
+                  /\.html?$/i.test(item.path) &&
+                  !EXCLUDED_FILES.has(item.path.toLowerCase())
+                ) {
+                  const key = item.path.toLowerCase();
+                  if (!mergedMap.has(key)) {
+                    const autoObj = formatAutoModel(item.path);
+                    mergedMap.set(key, autoObj);
+                    ordered.push(autoObj);
+                  }
+                }
+              });
+            }
+          } catch (e) {
+            // Giữ nguyên danh sách từ models.json nếu GitHub API tạm giới hạn
+          }
+        }
+
+        allModels = ordered;
+        renderGroupFilters();
+        renderModels();
+      }
+
+      function updateEditBarVisibility() {
+        const frameVisible = frameEl.style.display === "block";
+        if (frameVisible && !isPresenting && viewModeResolved) {
+          editBarEl.style.display = "flex";
+        } else {
+          editBarEl.style.display = "none";
+        }
+      }
+
+      function showFrame(url) {
+        if (!url) return;
+        currentUrl = url;
+        urlInput.value = url;
+        if (frameEl.src !== url) {
+          frameEl.src = url;
+        }
+        frameEl.style.display = "block";
+        setupEl.style.display = "none";
+        document.body.classList.remove("booting");
+        updateEditBarVisibility();
+      }
+
+      function showSetup() {
+        if (isPresenting) return;
+        document.body.classList.remove("booting");
+        setupEl.style.display = "flex";
+        frameEl.style.display = "none";
+        editBarEl.style.display = "none";
+        backBtn.style.display = currentUrl ? "inline-block" : "none";
+        if (!modelsLoaded) {
+          loadAllModels();
+        } else {
+          renderModels();
+        }
+      }
+
+      function applyViewMode(view) {
+        const readVal =
+          window.Office && Office.ActiveView ? Office.ActiveView.Read : "read";
+        isPresenting =
+          view === readVal || String(view || "").toLowerCase() === "read";
+        viewModeResolved = true;
+        document.body.classList.toggle("presenting", isPresenting);
+        updateEditBarVisibility();
+      }
+
+      function persistUrl(url) {
+        if (
+          inPowerPoint &&
+          window.Office &&
+          Office.context &&
+          Office.context.document &&
+          Office.context.document.settings
+        ) {
+          Office.context.document.settings.set("savedUrl", url);
+          Office.context.document.settings.saveAsync(function (res) {
+            if (res.status === Office.AsyncResultStatus.Failed) {
+              setStatus("Không lưu được link vào slide: " + res.error.message, "error");
+            } else {
+              setStatus("Đã lưu vào slide. Hãy nhấn Ctrl + S để lưu bài giảng.", "ok");
+            }
+          });
+        } else {
+          try {
+            window.sessionStorage.setItem("ppt_webviewer_last_url", url);
+          } catch (e) {
+            // Bỏ qua nếu trình duyệt chặn storage
+          }
+        }
+      }
+
+      function saveAndLoad(customUrl) {
+        const raw = typeof customUrl === "string" ? customUrl : urlInput.value;
+        const normalized = normalizeUrl(raw);
+        if (normalized.error) {
+          setStatus(normalized.error, "error");
+          return;
+        }
+        if (!normalized.url) {
+          setStatus("Vui lòng chọn một mô hình hoặc dán đường link HTTPS hợp lệ.", "error");
+          return;
+        }
+        if (normalized.warning) {
+          setStatus(normalized.warning, "");
+        } else {
+          setStatus("Đang tải mô hình...", "ok");
+        }
+        showFrame(normalized.url);
+        persistUrl(normalized.url);
+      }
+
+      loadBtn.addEventListener("click", function () { saveAndLoad(); });
+      urlInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") saveAndLoad();
+      });
+      editBtn.addEventListener("click", showSetup);
+      backBtn.addEventListener("click", function () {
+        if (currentUrl) showFrame(currentUrl);
+      });
+      reloadFrameBtn.addEventListener("click", function () {
+        if (!currentUrl) return;
+        frameEl.src = "about:blank";
+        setTimeout(function () {
+          frameEl.src = currentUrl;
+        }, 30);
+      });
+      searchInput.addEventListener("input", renderModels);
+      refreshBtn.addEventListener("click", loadAllModels);
+
+      // Expose helper nhỏ để dễ kiểm thử tự động
+      window.__WebViewerAPI = {
+        normalizeUrl: normalizeUrl,
+        stripAccents: stripAccents,
+        applyViewMode: applyViewMode,
+        saveAndLoad: saveAndLoad,
+        getState: function () {
+          return {
+            isPresenting: isPresenting,
+            currentUrl: currentUrl,
+            inPowerPoint: inPowerPoint,
+            modelCount: allModels.length
+          };
+        }
+      };
+
+      let booted = false;
+
+      function bootStandalone() {
+        if (booted) return;
+        booted = true;
+        inPowerPoint = false;
+        viewModeResolved = true;
+        isPresenting = false;
+
+        const params = new URLSearchParams(window.location.search);
+        const queryUrl = params.get("url");
+        if (queryUrl) {
+          const n = normalizeUrl(queryUrl);
+          if (n.url) {
+            showFrame(n.url);
+            return;
+          }
+        }
+        showSetup();
+      }
+
+      if (window.Office && typeof Office.onReady === "function") {
+        // Phòng trường hợp mở offline không có Office host
+        const fallbackTimer = setTimeout(bootStandalone, 1800);
+
+        Office.onReady(function (info) {
+          clearTimeout(fallbackTimer);
+          if (booted) return;
+
+          const doc = Office.context && Office.context.document;
+          if (!doc || !info || !info.host) {
+            bootStandalone();
+            return;
+          }
+
+          booted = true;
+          inPowerPoint = true;
+
+          const saved = doc.settings && doc.settings.get("savedUrl");
+
+          // Đăng ký sự kiện chuyển chế độ Edit <-> Slide Show (F5)
+          if (doc.addHandlerAsync && Office.EventType && Office.EventType.ActiveViewChanged) {
+            doc.addHandlerAsync(Office.EventType.ActiveViewChanged, function (args) {
+              applyViewMode(args.activeView);
+            });
+          }
+
+          // Kiểm tra ngay chế độ hiện tại trước khi hiển thị bất kỳ nút Edit nào
+          if (doc.getActiveViewAsync) {
+            doc.getActiveViewAsync(function (res) {
+              if (res.status === Office.AsyncResultStatus.Succeeded) {
+                applyViewMode(res.value);
+              } else {
+                applyViewMode("edit");
+              }
+
+              if (saved) {
+                showFrame(saved);
+              } else if (!isPresenting) {
+                showSetup();
+              } else {
+                document.body.classList.remove("booting");
+              }
+            });
+          } else {
+            applyViewMode("edit");
+            if (saved) {
+              showFrame(saved);
+            } else {
+              showSetup();
+            }
+          }
+        });
+      } else {
+        bootStandalone();
+      }
+    })();
+  </script>
+</body>
+</html>
