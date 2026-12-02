@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mô phỏng hành lang chữ L và thanh dầm thép MN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --black: #111111;
+      --orange: #F26522;
+      --orange-soft: rgba(242, 101, 34, 0.14);
+      --cyan: #0891B2;
+      --cyan-soft: rgba(14, 165, 233, 0.12);
+      --bg: #FFFFFF;
+      --halo: #FFFFFF;
+      --panel-bg: rgba(255, 255, 255, 0.95);
+      --border: #E2E8F0;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      font-family: 'Roboto', Arial, sans-serif;
+      font-weight: 400;
+      color: var(--black);
+    }
+
+    #stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-right: 260px;
+      transition: padding-right 0.2s ease;
+    }
+
+    #stage.full {
+      padding-right: 0;
+    }
+
+    svg#scene {
+      width: 100%;
+      height: 100%;
+      max-width: 960px;
+      max-height: 760px;
+      display: block;
+      shape-rendering: geometricPrecision;
+      touch-action: none;
+    }
+
+    /* Quy chuẩn Roboto thẳng, không in đậm, cỡ đồng đều trong toàn bộ hình SVG */
+    svg#scene text {
+      font-family: 'Roboto', Arial, sans-serif;
+      font-weight: 400;
+      font-style: normal;
+      pointer-events: none;
+    }
+
+    .label-halo {
+      paint-order: stroke;
+      stroke: var(--halo);
+      stroke-width: 5px;
+      stroke-linejoin: round;
+    }
+
+    .drag-handle {
+      cursor: grab;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+
+    /* Nút ẩn/hiện bảng điều khiển */
+    #toggle-ui-btn {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 30;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      color: var(--black);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-family: 'Roboto', Arial, sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    #toggle-ui-btn:hover {
+      border-color: var(--orange);
+      color: var(--orange);
+    }
+
+    /* Bảng điều khiển nổi bên phải */
+    #controls {
+      position: fixed;
+      top: 54px;
+      right: 14px;
+      width: 274px;
+      max-height: calc(100vh - 68px);
+      overflow-y: auto;
+      z-index: 25;
+      background: var(--panel-bg);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    #controls.collapsed {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-8px);
+    }
+
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #F1F5F9;
+    }
+
+    .section:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .section-title {
+      font-size: 12px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: #64748B;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .val-badge {
+      color: var(--orange);
+      font-size: 13px;
+      text-transform: none;
+    }
+
+    .val-badge.cyan {
+      color: var(--cyan);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--orange);
+      cursor: pointer;
+      margin: 2px 0;
+    }
+
+    input[type="range"].cyan-range {
+      accent-color: var(--cyan);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    button.ctrl-btn {
+      flex: 1;
+      min-width: 72px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--black);
+      font-family: 'Roboto', Arial, sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button.ctrl-btn:hover {
+      border-color: var(--orange);
+      color: var(--orange);
+    }
+
+    button.ctrl-btn.primary {
+      background: var(--orange);
+      border-color: var(--orange);
+      color: #FFFFFF;
+    }
+
+    button.ctrl-btn.primary:hover {
+      background: #D95314;
+      border-color: #D95314;
+      color: #FFFFFF;
+    }
+
+    button.ctrl-btn.cyan-outline {
+      border-color: #BAE6FD;
+      background: #F0F9FF;
+      color: var(--cyan);
+    }
+
+    button.ctrl-btn.cyan-outline:hover {
+      border-color: var(--cyan);
+    }
+
+    .chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    button.chip {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: #334155;
+      font-family: 'Roboto', Arial, sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button.chip:hover {
+      border-color: var(--orange);
+    }
+
+    button.chip.active {
+      background: var(--orange-soft);
+      border-color: var(--orange);
+      color: var(--orange);
+    }
+
+    button.chip.active-cyan {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    /* Hộp thử nghiệm thanh dầm L */
+    #test-beam-box {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+    }
+
+    #test-beam-box.visible {
+      display: flex;
+    }
+
+    .status-pill {
+      font-size: 12.5px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      text-align: center;
+    }
+
+    .status-pill.pass {
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      border: 1px solid rgba(8, 145, 178, 0.35);
+    }
+
+    .status-pill.block {
+      background: var(--orange-soft);
+      color: var(--orange);
+      border: 1px solid rgba(242, 101, 34, 0.45);
+    }
+
+    /* Thẻ số liệu + đồ thị nhỏ MN(x) */
+    #stats-card {
+      position: fixed;
+      left: 16px;
+      bottom: 16px;
+      z-index: 20;
+      background: var(--panel-bg);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--orange);
+      border-radius: 10px;
+      padding: 11px 14px;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.07);
+      font-size: 13.5px;
+      line-height: 1.6;
+      display: none;
+      width: 248px;
+    }
+
+    #stats-card.visible {
+      display: block;
+    }
+
+    .stat-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stat-key { color: #475569; }
+    .stat-val { color: var(--black); }
+    .stat-val.orange { color: var(--orange); }
+    .stat-val.cyan { color: var(--cyan); }
+
+    #mini-graph {
+      width: 100%;
+      height: 82px;
+      margin-top: 6px;
+      display: block;
+    }
+
+    #hint-bar {
+      position: fixed;
+      left: 16px;
+      top: 12px;
+      z-index: 15;
+      font-size: 12px;
+      color: #94A3B8;
+      pointer-events: none;
+    }
+
+    @media (max-width: 900px) {
+      #stage { padding-right: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="hint-bar">Kéo trực tiếp điểm M, N hoặc thanh dầm MN để xoay quanh góc I</div>
+
+  <div id="stage">
+    <svg id="scene" viewBox="0 0 860 680" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- Gạch chéo chuẩn TikZ (45 độ) cho tường góc trong -->
+        <pattern id="wallHatchInner" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="8" height="8" fill="#111111" fill-opacity="0.06" />
+          <line x1="0" y1="0" x2="0" y2="8" stroke="#111111" stroke-width="1.25" stroke-opacity="0.28" />
+        </pattern>
+        <!-- Gạch chéo mảnh cho tường ngoài dọc Ox, Oy -->
+        <pattern id="wallHatchOuter" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+          <line x1="0" y1="0" x2="0" y2="7" stroke="#111111" stroke-width="1.1" stroke-opacity="0.30" />
+        </pattern>
+
+        <!-- Mũi tên Stealth chuẩn TikZ -->
+        <marker id="arrowBlack" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M 1 1.6 L 9.2 5 L 1 8.4 L 2.9 5 z" fill="#111111" />
+        </marker>
+        <marker id="arrowCyanEnd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 1 1.8 L 9 5 L 1 8.2 L 2.8 5 z" fill="#0891B2" />
+        </marker>
+        <marker id="arrowCyanStart" viewBox="0 0 10 10" refX="1.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 9 1.8 L 1 5 L 9 8.2 L 7.2 5 z" fill="#0891B2" />
+        </marker>
+        <marker id="arrowOrangeEnd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 1 1.8 L 9 5 L 1 8.2 L 2.8 5 z" fill="#F26522" />
+        </marker>
+        <marker id="arrowOrangeStart" viewBox="0 0 10 10" refX="1.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 9 1.8 L 1 5 L 9 8.2 L 7.2 5 z" fill="#F26522" />
+        </marker>
+      </defs>
+
+      <!-- Các lớp vẽ theo đúng thứ tự Z (chấm điểm cam luôn đè lên trên mọi nét) -->
+      <g id="layer-regions"></g>
+      <g id="layer-right-angles"></g>
+      <g id="layer-axes-walls"></g>
+      <g id="layer-guides"></g>
+      <g id="layer-dims"></g>
+      <g id="layer-beam"></g>
+      <g id="layer-dots"></g>
+      <g id="layer-labels"></g>
+      <g id="layer-hit"></g>
+    </svg>
+  </div>
+
+  <button id="toggle-ui-btn" title="Ẩn hoặc hiện bảng điều khiển">Ẩn điều khiển</button>
+
+  <div id="controls">
+    <!-- 1. Điều chỉnh hoành độ x của M(x; 0) -->
+    <div class="section">
+      <div class="section-title">
+        <span>Vị trí điểm M(x; 0)</span>
+        <span class="val-badge" id="x-val">x = 7,50 m</span>
+      </div>
+      <input type="range" id="x-slider" min="4.85" max="14.0" step="0.01" value="7.50" />
+      <div class="btn-row">
+        <button class="ctrl-btn primary" id="btn-sweep">Quét tự động</button>
+        <button class="ctrl-btn cyan-outline" id="btn-opt">Tối ưu (x = 7,5)</button>
+      </div>
+    </div>
+
+    <!-- 2. Thử nghiệm đưa thanh dầm chiều dài L qua góc -->
+    <div class="section">
+      <div class="section-title">
+        <span>Kiểm chứng qua góc vuông</span>
+      </div>
+      <div class="btn-row">
+        <button class="ctrl-btn" id="btn-test-mode">Bật thanh thử chiều dài L</button>
+      </div>
+      <div id="test-beam-box">
+        <div class="section-title" style="text-transform:none;">
+          <span>Chiều dài thanh thử L:</span>
+          <span class="val-badge cyan" id="l-val">12,50 m</span>
+        </div>
+        <input type="range" id="l-slider" class="cyan-range" min="9.0" max="15.0" step="0.05" value="12.50" />
+        <div id="test-status" class="status-pill pass">Đi lọt (vừa chạm góc I)</div>
+      </div>
+    </div>
+
+    <!-- 3. Chủ động bật/tắt chú thích -->
+    <div class="section">
+      <div class="section-title">
+        <span>Chú thích trên hình</span>
+        <span style="font-size:11px; color:#94A3B8; text-transform:none;">(bấm bật/tắt)</span>
+      </div>
+      <div class="chip-grid">
+        <button class="chip" data-ann="widths">2,7 m &amp; 6,4 m</button>
+        <button class="chip" data-ann="xy">Độ dài x, y</button>
+        <button class="chip" data-ann="proj">Đường gióng IH, IK</button>
+        <button class="chip" data-ann="coords">Tọa độ điểm</button>
+        <button class="chip" data-ann="textNotes">Nhãn tường &amp; dầm</button>
+        <button class="chip" data-ann="stats">Bảng &amp; đồ thị MN(x)</button>
+      </div>
+      <div class="btn-row" style="margin-top:4px;">
+        <button class="ctrl-btn" id="btn-show-all">Hiện tất cả</button>
+        <button class="ctrl-btn" id="btn-hide-all">Ẩn chú thích</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bảng số liệu & đồ thị hàm MN(x) -->
+  <div id="stats-card">
+    <div class="stat-line"><span class="stat-key">Hoành độ OM = x:</span><span class="stat-val orange" id="st-x">7,50 m</span></div>
+    <div class="stat-line"><span class="stat-key">Tung độ ON = y:</span><span class="stat-val orange" id="st-y">10,00 m</span></div>
+    <div class="stat-line" style="border-top:1px solid #F1F5F9; margin-top:3px; padding-top:3px;">
+      <span class="stat-key">Độ dài MN:</span><span class="stat-val cyan" id="st-mn">12,50 m</span>
+    </div>
+    <svg id="mini-graph" viewBox="0 0 220 82" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <script>
+    (() => {
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      // Đọc tham số màu nền qua URL (?bg=transparent hoặc ?bg=F7F7F7)
+      const params = new URLSearchParams(window.location.search);
+      const bgParam = params.get('bg');
+      let isTransparentBg = false;
+      if (bgParam) {
+        if (bgParam.toLowerCase() === 'transparent') {
+          isTransparentBg = true;
+          document.documentElement.style.setProperty('--bg', 'transparent');
+          document.documentElement.style.setProperty('--halo', 'none');
+        } else {
+          const hex = bgParam.startsWith('#') ? bgParam : `#${bgParam}`;
+          document.documentElement.style.setProperty('--bg', hex);
+          document.documentElement.style.setProperty('--halo', hex);
+        }
+      }
+
+      // Bảng màu chuẩn: Đen, Cam, Xanh cyan nhạt
+      const COLOR = {
+        black: '#111111',
+        orange: '#F26522',
+        orangeRightFill: 'rgba(242, 101, 34, 0.22)',
+        cyan: '#0891B2',
+        cyanFloor: 'rgba(14, 165, 233, 0.11)',
+        cyanBeam: '#0891B2',
+        tagBg: isTransparentBg ? 'rgba(255, 255, 255, 0.85)' : '#FFFFFF'
+      };
+
+      // Hằng số bài toán: hành lang rộng 2,7 m và 6,4 m
+      const A = 2.7;
+      const B = 6.4;
+      const X_OPT = 7.5;
+      const X_MIN = 4.85;
+      const X_MAX = 14.0;
+
+      // Hệ quy chiếu SVG (viewBox 860 x 680)
+      const ORIGIN = { x: 160, y: 582 };
+      const SCALE = 33; // 33px = 1m
+      const WALL_X_MAX = 15.8; // mép phải tường (x = 15,8 m)
+      const WALL_Y_MAX = 15.8; // mép trên tường (y = 15,8 m)
+      const OUTER_THICK = 11;  // bề dày dải gạch chéo tường ngoài (px)
+
+      const svg = document.getElementById('scene');
+      const layers = {
+        regions: document.getElementById('layer-regions'),
+        rightAngles: document.getElementById('layer-right-angles'),
+        axesWalls: document.getElementById('layer-axes-walls'),
+        guides: document.getElementById('layer-guides'),
+        dims: document.getElementById('layer-dims'),
+        beam: document.getElementById('layer-beam'),
+        dots: document.getElementById('layer-dots'),
+        labels: document.getElementById('layer-labels'),
+        hit: document.getElementById('layer-hit')
+      };
+
+      const state = {
+        x: X_OPT,
+        testMode: false,
+        testL: 12.5,
+        sweeping: false,
+        sweepDir: 1,
+        ann: {
+          widths: true,
+          xy: true,
+          proj: true,
+          coords: true,
+          textNotes: true,
+          stats: false
+        }
+      };
+
+      // Đổi tọa độ Toán (xm, ym) -> tọa độ SVG (sx, sy)
+      const toSvg = (xm, ym) => ({
+        x: ORIGIN.x + xm * SCALE,
+        y: ORIGIN.y - ym * SCALE
+      });
+
+      // Đổi tọa độ SVG -> tọa độ Toán
+      const toMath = (sx, sy) => ({
+        x: (sx - ORIGIN.x) / SCALE,
+        y: (ORIGIN.y - sy) / SCALE
+      });
+
+      const fmt = (v) => v.toFixed(2).replace('.', ',');
+
+      function el(tag, attrs = {}) {
+        const node = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          node.setAttribute(k, v);
+        }
+        return node;
+      }
+
+      // Vẽ ký hiệu vuông góc nhỏ đồng đều, viền cam, nền cam nhạt trong suốt
+      function drawRightAngle(vx, vy, dir1, dir2, size = 12) {
+        const p0 = { x: vx, y: vy };
+        const p1 = { x: vx + dir1[0] * size, y: vy + dir1[1] * size };
+        const p2 = { x: vx + (dir1[0] + dir2[0]) * size, y: vy + (dir1[1] + dir2[1]) * size };
+        const p3 = { x: vx + dir2[0] * size, y: vy + dir2[1] * size };
+
+        layers.rightAngles.appendChild(el('polygon', {
+          points: `${p0.x},${p0.y} ${p1.x},${p1.y} ${p2.x},${p2.y} ${p3.x},${p3.y}`,
+          fill: COLOR.orangeRightFill,
+          stroke: 'none'
+        }));
+
+        layers.rightAngles.appendChild(el('polyline', {
+          points: `${p1.x},${p1.y} ${p2.x},${p2.y} ${p3.x},${p3.y}`,
+          fill: 'none',
+          stroke: COLOR.orange,
+          'stroke-width': '1.45',
+          'stroke-linejoin': 'round',
+          'stroke-linecap': 'round'
+        }));
+      }
+
+      // Vẽ chữ Roboto thẳng, cỡ chữ to đồng đều (18px), không in đậm
+      function drawText(text, x, y, opts = {}) {
+        const node = el('text', {
+          x: x.toFixed(1),
+          y: y.toFixed(1),
+          'text-anchor': opts.anchor || 'middle',
+          'dominant-baseline': opts.baseline || 'central',
+          fill: opts.color || COLOR.black,
+          'font-size': String(opts.size || 18),
+          class: opts.noHalo ? '' : 'label-halo'
+        });
+        node.textContent = text;
+        layers.labels.appendChild(node);
+        return node;
+      }
+
+      // Vẽ nhãn có hộp nền sạch (cho nhãn đè lên nền gạch chéo như "Tường góc trong", "I(2,7; 6,4)")
+      function drawTag(text, x, y, opts = {}) {
+        const fontSize = opts.size || 18;
+        const padX = opts.padX || 9;
+        const padY = opts.padY || 5;
+        const approxW = text.length * fontSize * 0.52 + padX * 2;
+        const h = fontSize + padY * 2;
+        const anchor = opts.anchor || 'middle';
+        let rx = x - approxW / 2;
+        if (anchor === 'start') rx = x - padX;
+        if (anchor === 'end') rx = x - approxW + padX;
+
+        layers.labels.appendChild(el('rect', {
+          x: rx.toFixed(1),
+          y: (y - h / 2).toFixed(1),
+          width: approxW.toFixed(1),
+          height: h.toFixed(1),
+          rx: '4',
+          fill: COLOR.tagBg,
+          'fill-opacity': '0.92',
+          stroke: opts.border || 'none',
+          'stroke-width': opts.border ? '1' : '0'
+        }));
+
+        drawText(text, x, y, {
+          anchor,
+          color: opts.color || COLOR.black,
+          size: fontSize,
+          noHalo: true
+        });
+      }
+
+      // Vẽ chấm điểm màu cam, KHÔNG viền xung quanh
+      function drawOrangeDot(sx, sy, r = 4.6) {
+        layers.dots.appendChild(el('circle', {
+          cx: sx.toFixed(2),
+          cy: sy.toFixed(2),
+          r: String(r),
+          fill: COLOR.orange,
+          stroke: 'none'
+        }));
+      }
+
+      // Tính y và độ dài MN theo x
+      function calcMN(x) {
+        const y = (B * x) / (x - A);
+        const len = Math.hypot(x, y);
+        return { x, y, len };
+      }
+
+      // Vẽ đồ thị nhỏ MN(x) trong bảng số liệu
+      function renderMiniGraph(curX, curLen) {
+        const gSvg = document.getElementById('mini-graph');
+        gSvg.innerHTML = '';
+
+        const padL = 24, padR = 10, padT = 10, padB = 18;
+        const w = 220 - padL - padR;
+        const h = 82 - padT - padB;
+        const lMin = 11.8, lMax = 16.5;
+
+        const mapX = (xv) => padL + ((xv - X_MIN) / (X_MAX - X_MIN)) * w;
+        const mapY = (lv) => padT + h - ((Math.min(lMax, Math.max(lMin, lv)) - lMin) / (lMax - lMin)) * h;
+
+        // Trục nhỏ
+        gSvg.appendChild(el('line', {
+          x1: padL, y1: padT + h, x2: padL + w, y2: padT + h,
+          stroke: '#CBD5E1', 'stroke-width': '1'
+        }));
+        gSvg.appendChild(el('line', {
+          x1: padL, y1: padT, x2: padL, y2: padT + h,
+          stroke: '#CBD5E1', 'stroke-width': '1'
+        }));
+
+        // Đường gióng cực tiểu tại x = 7,5; MN = 12,5
+        const ox = mapX(X_OPT), oy = mapY(12.5);
+        gSvg.appendChild(el('line', {
+          x1: ox.toFixed(1), y1: oy.toFixed(1), x2: ox.toFixed(1), y2: (padT + h).toFixed(1),
+          stroke: COLOR.cyan, 'stroke-width': '1', 'stroke-dasharray': '3,2.5'
+        }));
+        gSvg.appendChild(el('line', {
+          x1: padL, y1: oy.toFixed(1), x2: ox.toFixed(1), y2: oy.toFixed(1),
+          stroke: COLOR.cyan, 'stroke-width': '1', 'stroke-dasharray': '3,2.5'
+        }));
+
+        // Đường cong MN(x)
+        const pts = [];
+        for (let i = 0; i <= 70; i++) {
+          const xv = X_MIN + (i / 70) * (X_MAX - X_MIN);
+          const lv = calcMN(xv).len;
+          pts.push(`${mapX(xv).toFixed(1)},${mapY(lv).toFixed(1)}`);
+        }
+        gSvg.appendChild(el('polyline', {
+          points: pts.join(' '),
+          fill: 'none',
+          stroke: COLOR.black,
+          'stroke-width': '1.6',
+          'stroke-linejoin': 'round'
+        }));
+
+        // Đường ngang mức chiều dài L khi bật chế độ thử nghiệm
+        if (state.testMode) {
+          const ly = mapY(state.testL);
+          gSvg.appendChild(el('line', {
+            x1: padL, y1: ly.toFixed(1), x2: (padL + w).toFixed(1), y2: ly.toFixed(1),
+            stroke: COLOR.cyan, 'stroke-width': '1.3', 'stroke-dasharray': '4,3'
+          }));
+        }
+
+        // Điểm cực tiểu (7,5; 12,5)
+        gSvg.appendChild(el('circle', {
+          cx: ox.toFixed(1), cy: oy.toFixed(1), r: '3',
+          fill: COLOR.cyan, stroke: 'none'
+        }));
+
+        // Điểm hiện tại (chấm cam không viền)
+        const cx = mapX(curX), cy = mapY(curLen);
+        gSvg.appendChild(el('circle', {
+          cx: cx.toFixed(1), cy: cy.toFixed(1), r: '4',
+          fill: COLOR.orange, stroke: 'none'
+        }));
+
+        // Nhãn mốc 7,5 và 12,5
+        const tX = el('text', {
+          x: ox.toFixed(1), y: '78', 'text-anchor': 'middle',
+          fill: '#475569', 'font-size': '10.5', 'font-family': 'Roboto, Arial, sans-serif'
+        });
+        tX.textContent = '7,5';
+        gSvg.appendChild(tX);
+
+        const tY = el('text', {
+          x: '21', y: (oy + 3.5).toFixed(1), 'text-anchor': 'end',
+          fill: '#475569', 'font-size': '10.5', 'font-family': 'Roboto, Arial, sans-serif'
+        });
+        tY.textContent = '12,5';
+        gSvg.appendChild(tY);
+      }
+
+      // Hàm render chính toàn bộ hình minh họa
+      function render() {
+        for (const k in layers) layers[k].innerHTML = '';
+
+        const { x, y, len } = calcMN(state.x);
+        const pO = toSvg(0, 0);
+        const pH = toSvg(A, 0);
+        const pK = toSvg(0, B);
+        const pI = toSvg(A, B);
+        const pM = toSvg(x, 0);
+        const pN = toSvg(0, y);
+
+        const pWallRight = toSvg(WALL_X_MAX, 0);
+        const pWallTop = toSvg(0, WALL_Y_MAX);
+        const pWallTR = toSvg(WALL_X_MAX, WALL_Y_MAX);
+        const pAxisXEnd = toSvg(WALL_X_MAX + 1.0, 0);
+        const pAxisYEnd = toSvg(0, WALL_Y_MAX + 1.1);
+
+        // Cập nhật giá trị trên giao diện
+        document.getElementById('x-val').textContent = `x = ${fmt(x)} m`;
+        document.getElementById('st-x').textContent = `${fmt(x)} m`;
+        document.getElementById('st-y').textContent = `${fmt(y)} m`;
+        document.getElementById('st-mn').textContent = `${fmt(len)} m`;
+        document.getElementById('l-val').textContent = `${fmt(state.testL)} m`;
+
+        if (state.ann.stats) {
+          renderMiniGraph(x, len);
+        }
+
+        // 1. Vùng hành lang chữ L (màu xanh cyan nhạt) + tường góc trong & tường ngoài gạch chéo
+        const corridorPath = [
+          `M ${pO.x},${pO.y}`,
+          `L ${pWallRight.x},${pO.y}`,
+          `L ${pWallRight.x},${pI.y}`,
+          `L ${pI.x},${pI.y}`,
+          `L ${pI.x},${pWallTop.y}`,
+          `L ${pO.x},${pWallTop.y}`,
+          'Z'
+        ].join(' ');
+        layers.regions.appendChild(el('path', {
+          d: corridorPath,
+          fill: COLOR.cyanFloor,
+          stroke: 'none'
+        }));
+
+        // Tường góc trong (gạch chéo chuẩn TikZ)
+        layers.regions.appendChild(el('rect', {
+          x: pI.x,
+          y: pWallTR.y,
+          width: pWallTR.x - pI.x,
+          height: pI.y - pWallTR.y,
+          fill: 'url(#wallHatchInner)',
+          stroke: 'none'
+        }));
+
+        // Dải gạch chéo tường ngoài dọc bên trái Oy và bên dưới Ox
+        layers.regions.appendChild(el('rect', {
+          x: pO.x - OUTER_THICK,
+          y: pWallTop.y,
+          width: OUTER_THICK,
+          height: pO.y - pWallTop.y + OUTER_THICK,
+          fill: 'url(#wallHatchOuter)',
+          stroke: 'none'
+        }));
+        layers.regions.appendChild(el('rect', {
+          x: pO.x,
+          y: pO.y,
+          width: pWallRight.x - pO.x,
+          height: OUTER_THICK,
+          fill: 'url(#wallHatchOuter)',
+          stroke: 'none'
+        }));
+
+        // 2. Ký hiệu vuông góc nhỏ đồng đều (viền cam, nền cam nhạt trong suốt)
+        drawRightAngle(pO.x, pO.y, [1, 0], [0, -1], 12);
+        if (state.ann.proj) {
+          drawRightAngle(pH.x, pH.y, [-1, 0], [0, -1], 12);
+          drawRightAngle(pK.x, pK.y, [1, 0], [0, 1], 12);
+        }
+
+        // 3. Hệ trục tọa độ Oxy & hai cạnh tường góc trong (nét đen sắc nét)
+        // Trục Ox
+        layers.axesWalls.appendChild(el('line', {
+          x1: pO.x, y1: pO.y, x2: pAxisXEnd.x, y2: pAxisXEnd.y,
+          stroke: COLOR.black, 'stroke-width': '1.9', 'stroke-linecap': 'round',
+          'marker-end': 'url(#arrowBlack)'
+        }));
+        // Trục Oy
+        layers.axesWalls.appendChild(el('line', {
+          x1: pO.x, y1: pO.y, x2: pAxisYEnd.x, y2: pAxisYEnd.y,
+          stroke: COLOR.black, 'stroke-width': '1.9', 'stroke-linecap': 'round',
+          'marker-end': 'url(#arrowBlack)'
+        }));
+        // Hai vách tường góc trong tại I
+        layers.axesWalls.appendChild(el('polyline', {
+          points: `${pI.x},${pWallTop.y} ${pI.x},${pI.y} ${pWallRight.x},${pI.y}`,
+          fill: 'none',
+          stroke: COLOR.black,
+          'stroke-width': '2.0',
+          'stroke-linejoin': 'miter',
+          'stroke-linecap': 'round'
+        }));
+
+        // 4. Đường gióng nét đứt IH, IK (xanh cyan nhạt)
+        if (state.ann.proj) {
+          layers.guides.appendChild(el('line', {
+            x1: pI.x, y1: pI.y, x2: pH.x, y2: pH.y,
+            stroke: COLOR.cyan, 'stroke-width': '1.6', 'stroke-dasharray': '6,4.5'
+          }));
+          layers.guides.appendChild(el('line', {
+            x1: pI.x, y1: pI.y, x2: pK.x, y2: pK.y,
+            stroke: COLOR.cyan, 'stroke-width': '1.6', 'stroke-dasharray': '6,4.5'
+          }));
+        }
+
+        // 5. Chú thích độ dài (bật/tắt chủ động)
+        // (a) Bề rộng 2,7 m và 6,4 m (xanh cyan)
+        if (state.ann.widths) {
+          const y27 = pWallTop.y + 18;
+          layers.dims.appendChild(el('line', {
+            x1: pO.x + 2, y1: y27, x2: pI.x - 2, y2: y27,
+            stroke: COLOR.cyan, 'stroke-width': '1.5',
+            'marker-start': 'url(#arrowCyanStart)',
+            'marker-end': 'url(#arrowCyanEnd)'
+          }));
+          drawText('2,7 m', (pO.x + pI.x) / 2, y27 - 20, { color: COLOR.cyan, size: 18 });
+
+          const x64 = pWallRight.x - 22;
+          layers.dims.appendChild(el('line', {
+            x1: x64, y1: pI.y + 2, x2: x64, y2: pO.y - 2,
+            stroke: COLOR.cyan, 'stroke-width': '1.5',
+            'marker-start': 'url(#arrowCyanStart)',
+            'marker-end': 'url(#arrowCyanEnd)'
+          }));
+          drawText('6,4 m', x64 - 14, (pI.y + pO.y) / 2, {
+            color: COLOR.cyan, size: 18, anchor: 'end'
+          });
+        }
+
+        // (b) Độ dài x và y (màu cam)
+        if (state.ann.xy) {
+          const yDim = pO.y + 52;
+          layers.dims.appendChild(el('line', {
+            x1: pO.x + 2, y1: yDim, x2: pM.x - 2, y2: yDim,
+            stroke: COLOR.orange, 'stroke-width': '1.55',
+            'marker-start': 'url(#arrowOrangeStart)',
+            'marker-end': 'url(#arrowOrangeEnd)'
+          }));
+          drawText('x', (pO.x + pM.x) / 2, yDim + 21, { color: COLOR.orange, size: 18 });
+
+          const xDim = pO.x - 76;
+          layers.dims.appendChild(el('line', {
+            x1: xDim, y1: pN.y + 2, x2: xDim, y2: pO.y - 2,
+            stroke: COLOR.orange, 'stroke-width': '1.55',
+            'marker-start': 'url(#arrowOrangeStart)',
+            'marker-end': 'url(#arrowOrangeEnd)'
+          }));
+          drawText('y', xDim - 18, (pN.y + pO.y) / 2, { color: COLOR.orange, size: 18 });
+        }
+
+        // 6. Thanh dầm thép MN (màu cam sắc nét chuẩn TikZ)
+        layers.beam.appendChild(el('line', {
+          x1: pN.x.toFixed(2), y1: pN.y.toFixed(2),
+          x2: pM.x.toFixed(2), y2: pM.y.toFixed(2),
+          stroke: COLOR.orange,
+          'stroke-width': state.testMode ? '2.2' : '3.4',
+          'stroke-opacity': state.testMode ? '0.45' : '1',
+          'stroke-dasharray': state.testMode ? '7,5' : 'none',
+          'stroke-linecap': 'round'
+        }));
+
+        // Nếu đang bật chế độ thử thanh dầm chiều dài L trượt dọc 2 tường ngoài
+        const statusEl = document.getElementById('test-status');
+        if (state.testMode) {
+          const ratio = state.testL / len;
+          const xL = x * ratio;
+          const yL = y * ratio;
+          const pML = toSvg(xL, 0);
+          const pNL = toSvg(0, yL);
+          const blocked = state.testL > len + 0.005;
+
+          // Vẽ thanh dầm thử chiều dài L
+          layers.beam.appendChild(el('line', {
+            x1: pNL.x.toFixed(2), y1: pNL.y.toFixed(2),
+            x2: pML.x.toFixed(2), y2: pML.y.toFixed(2),
+            stroke: blocked ? COLOR.black : COLOR.cyanBeam,
+            'stroke-width': '3.8',
+            'stroke-linecap': 'round'
+          }));
+
+          // Nếu bị kẹt (L > MN), tô nổi phần thanh bị đâm xuyên vào tường góc trong
+          if (blocked) {
+            const tStart = B / yL;
+            const tEnd = 1 - A / xL;
+            const c1 = toSvg((1 - tStart) * xL, tStart * yL);
+            const c2 = toSvg((1 - tEnd) * xL, tEnd * yL);
+            layers.beam.appendChild(el('line', {
+              x1: c1.x.toFixed(2), y1: c1.y.toFixed(2),
+              x2: c2.x.toFixed(2), y2: c2.y.toFixed(2),
+              stroke: COLOR.orange,
+              'stroke-width': '4.4',
+              'stroke-dasharray': '7,4',
+              'stroke-linecap': 'round'
+            }));
+
+            statusEl.className = 'status-pill block';
+            statusEl.textContent = `Bị kẹt vào tường góc I! (L = ${fmt(state.testL)} > MN = ${fmt(len)} m)`;
+          } else {
+            statusEl.className = 'status-pill pass';
+            const tight = Math.abs(state.testL - len) <= 0.03;
+            statusEl.textContent = tight
+              ? `Vừa chạm sát góc I (L ≈ MN = ${fmt(len)} m)`
+              : `Qua được góc vuông này (L = ${fmt(state.testL)} < MN = ${fmt(len)} m)`;
+          }
+
+          // Hai đầu mút thanh thử
+          drawOrangeDot(pML.x, pML.y, 4.2);
+          drawOrangeDot(pNL.x, pNL.y, 4.2);
+        }
+
+        // 7. Vẽ các dấu chấm điểm màu cam, KHÔNG viền, luôn ở lớp trên cùng
+        drawOrangeDot(pO.x, pO.y, 4.6);
+        drawOrangeDot(pI.x, pI.y, 4.8);
+        drawOrangeDot(pM.x, pM.y, 4.8);
+        drawOrangeDot(pN.x, pN.y, 4.8);
+        if (state.ann.proj) {
+          drawOrangeDot(pH.x, pH.y, 4.6);
+          drawOrangeDot(pK.x, pK.y, 4.6);
+        }
+
+        // 8. Nhãn tên điểm & chú thích chữ (Roboto 400, thẳng, cỡ 18px đồng đều)
+        drawText('x', pAxisXEnd.x + 16, pAxisXEnd.y, { color: COLOR.black, size: 18 });
+        drawText('y', pAxisYEnd.x - 18, pAxisYEnd.y + 4, { color: COLOR.black, size: 18 });
+        drawText('O', pO.x - 20, pO.y + 22, { color: COLOR.black, size: 18 });
+
+        if (state.ann.proj) {
+          drawText('H', pH.x, pH.y + 24, { color: COLOR.cyan, size: 18 });
+          drawText('K', pK.x - 24, pK.y, { color: COLOR.cyan, size: 18, anchor: 'end' });
+        }
+
+        // Nhãn I, M, N (có hoặc không kèm tọa độ)
+        if (state.ann.coords) {
+          drawTag('I(2,7; 6,4)', pI.x + 18, pI.y - 24, {
+            anchor: 'start', color: COLOR.orange, size: 18
+          });
+          drawText('M(x; 0)', pM.x, pM.y + 25, { color: COLOR.orange, size: 18 });
+          drawText('N(0; y)', pN.x - 16, pN.y - 18, { color: COLOR.orange, size: 18, anchor: 'end' });
+        } else {
+          drawTag('I', pI.x + 18, pI.y - 20, { anchor: 'start', color: COLOR.black, size: 18 });
+          drawText('M', pM.x, pM.y + 24, { color: COLOR.black, size: 18 });
+          drawText('N', pN.x - 18, pN.y - 12, { color: COLOR.black, size: 18, anchor: 'end' });
+        }
+
+        // Nhãn "Tường góc trong" và "Thanh dầm thép MN"
+        if (state.ann.textNotes) {
+          const wallCx = (pI.x + pWallRight.x) / 2;
+          const wallCy = (pWallTop.y + pI.y) / 2;
+          drawTag('Tường góc trong', wallCx, wallCy, { color: COLOR.black, size: 18 });
+
+          // Đặt nhãn "Thanh dầm thép MN" lệch sang phải phía trên trung điểm đoạn IM để không đè vào đường gióng
+          const midIMx = (pI.x + pM.x) * 0.5;
+          const midIMy = (pI.y + pM.y) * 0.5;
+          drawText('Thanh dầm thép MN', midIMx + 18, midIMy - 22, {
+            anchor: 'start', color: COLOR.orange, size: 18
+          });
+        }
+
+        // 9. Vùng bắt chuột trong suốt để kéo mượt thanh dầm MN, điểm M, điểm N
+        const hitBeam = el('line', {
+          x1: pN.x, y1: pN.y, x2: pM.x, y2: pM.y,
+          stroke: 'transparent', 'stroke-width': '24', class: 'drag-handle'
+        });
+        const hitM = el('circle', {
+          cx: pM.x, cy: pM.y, r: '18', fill: 'transparent', class: 'drag-handle'
+        });
+        const hitN = el('circle', {
+          cx: pN.x, cy: pN.y, r: '18', fill: 'transparent', class: 'drag-handle'
+        });
+        layers.hit.appendChild(hitBeam);
+        layers.hit.appendChild(hitM);
+        layers.hit.appendChild(hitN);
+      }
+
+      // Chuyển đổi vị trí chuột -> hoành độ x mới sao cho đường thẳng qua I(2,7; 6,4)
+      function pointerToX(evt) {
+        const pt = svg.createSVGPoint();
+        pt.x = evt.clientX;
+        pt.y = evt.clientY;
+        const svgPt = pt.matrixTransform(svg.getScreenCTM().inverse());
+        const m = toMath(svgPt.x, svgPt.y);
+
+        const dx = m.x - A;
+        const dy = m.y - B;
+
+        // Nếu đang kéo gần trục Ox (phía dưới phải của I) hoặc gần Oy (phía trên trái của I)
+        if (dx > 0.25 && dy < -0.25) {
+          const xInt = A - B * (dx / dy);
+          return Math.max(X_MIN, Math.min(X_MAX, xInt));
+        }
+        if (dx < -0.25 && dy > 0.25) {
+          const xInt = A - B * (dx / dy);
+          return Math.max(X_MIN, Math.min(X_MAX, xInt));
+        }
+        // Trường hợp kéo sát trục Ox
+        if (Math.abs(m.y) < 1.2 && m.x > A + 0.5) {
+          return Math.max(X_MIN, Math.min(X_MAX, m.x));
+        }
+        return null;
+      }
+
+      // --- Tương tác kéo chuột / cảm ứng trực tiếp trên hình ---
+      let isDragging = false;
+      const xSlider = document.getElementById('x-slider');
+
+      svg.addEventListener('pointerdown', (e) => {
+        if (!e.target.classList.contains('drag-handle')) return;
+        state.sweeping = false;
+        updateSweepBtn();
+        isDragging = true;
+        svg.setPointerCapture(e.pointerId);
+        const nx = pointerToX(e);
+        if (nx !== null) {
+          state.x = nx;
+          xSlider.value = nx.toFixed(2);
+          render();
+        }
+      });
+
+      svg.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const nx = pointerToX(e);
+        if (nx !== null) {
+          state.x = nx;
+          xSlider.value = nx.toFixed(2);
+          render();
+        }
+      });
+
+      svg.addEventListener('pointerup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        if (svg.hasPointerCapture(e.pointerId)) svg.releasePointerCapture(e.pointerId);
+      });
+
+      // --- Điều khiển thanh trượt & nút bấm ---
+      xSlider.addEventListener('input', () => {
+        state.sweeping = false;
+        updateSweepBtn();
+        state.x = parseFloat(xSlider.value);
+        render();
+      });
+
+      const btnSweep = document.getElementById('btn-sweep');
+      function updateSweepBtn() {
+        btnSweep.textContent = state.sweeping ? 'Tạm dừng' : 'Quét tự động';
+      }
+
+      btnSweep.addEventListener('click', () => {
+        state.sweeping = !state.sweeping;
+        updateSweepBtn();
+      });
+
+      document.getElementById('btn-opt').addEventListener('click', () => {
+        state.sweeping = false;
+        updateSweepBtn();
+        state.x = X_OPT;
+        xSlider.value = X_OPT.toFixed(2);
+        render();
+      });
+
+      // Chế độ thử thanh dầm chiều dài L
+      const btnTestMode = document.getElementById('btn-test-mode');
+      const testBox = document.getElementById('test-beam-box');
+      const lSlider = document.getElementById('l-slider');
+
+      btnTestMode.addEventListener('click', () => {
+        state.testMode = !state.testMode;
+        testBox.classList.toggle('visible', state.testMode);
+        btnTestMode.classList.toggle('cyan-outline', state.testMode);
+        btnTestMode.textContent = state.testMode
+          ? 'Tắt thanh thử chiều dài L'
+          : 'Bật thanh thử chiều dài L';
+        render();
+      });
+
+      lSlider.addEventListener('input', () => {
+        state.testL = parseFloat(lSlider.value);
+        render();
+      });
+
+      // Bật/tắt các chú thích
+      const chips = document.querySelectorAll('button.chip');
+      const statsCard = document.getElementById('stats-card');
+
+      function syncChips() {
+        chips.forEach(chip => {
+          const k = chip.dataset.ann;
+          const on = state.ann[k];
+          chip.classList.remove('active', 'active-cyan');
+          if (on) {
+            chip.classList.add((k === 'widths' || k === 'proj') ? 'active-cyan' : 'active');
+          }
+        });
+        statsCard.classList.toggle('visible', state.ann.stats);
+      }
+
+      chips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          const k = chip.dataset.ann;
+          state.ann[k] = !state.ann[k];
+          syncChips();
+          render();
+        });
+      });
+
+      document.getElementById('btn-show-all').addEventListener('click', () => {
+        for (const k in state.ann) state.ann[k] = true;
+        syncChips();
+        render();
+      });
+
+      document.getElementById('btn-hide-all').addEventListener('click', () => {
+        for (const k in state.ann) state.ann[k] = false;
+        syncChips();
+        render();
+      });
+
+      // Ẩn/hiện bảng điều khiển
+      const controlsPanel = document.getElementById('controls');
+      const toggleUiBtn = document.getElementById('toggle-ui-btn');
+      const stageEl = document.getElementById('stage');
+
+      toggleUiBtn.addEventListener('click', () => {
+        const hidden = controlsPanel.classList.toggle('collapsed');
+        stageEl.classList.toggle('full', hidden);
+        toggleUiBtn.textContent = hidden ? 'Hiện điều khiển' : 'Ẩn điều khiển';
+      });
+
+      // Vòng lặp hoạt ảnh quét tự động
+      let lastT = performance.now();
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastT) / 1000);
+        lastT = now;
+
+        if (state.sweeping) {
+          const speed = 2.6;
+          state.x += state.sweepDir * speed * dt;
+          if (state.x >= X_MAX) {
+            state.x = X_MAX;
+            state.sweepDir = -1;
+          } else if (state.x <= X_MIN) {
+            state.x = X_MIN;
+            state.sweepDir = 1;
+          }
+          xSlider.value = state.x.toFixed(2);
+          render();
+        }
+        requestAnimationFrame(tick);
+      }
+
+      // Khởi tạo
+      syncChips();
+      updateSweepBtn();
+      render();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
