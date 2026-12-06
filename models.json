@@ -1,7 +1,82 @@
 [
-{
-    "title":  "Hình chóp S.ABCD – Thiết diện ngũ giác MNPQR",
-    "group":  "Hình học 11",
-    "file":  "Hinh_chop_SABCD_thiet_dien.html"
-}
+    {
+        "title": "Hình chóp S.ABCD – Thiết diện ngũ giác MNPQR",
+        "group": "Hình học 11",
+        "file": "Hinh_chop_SABCD_thiet_dien.html"
+    },
+    {
+        "title": "Game khởi động – Tìm quy luật (Lớp 6–7)",
+        "group": "Game Clevai",
+        "file": "Game_Clevai/Game1_Tim_quy_luat_Lop6-7.html"
+    },
+    {
+        "title": "Game khởi động – Tìm quy luật (Lớp 8–9)",
+        "group": "Game Clevai",
+        "file": "Game_Clevai/Game1_Tim_quy_luat_Lop8-9.html"
+    },
+    {
+        "title": "Game khởi động – Tìm quy luật (Lớp 10–12)",
+        "group": "Game Clevai",
+        "file": "Game_Clevai/Game1_Tim_quy_luat_Lop10-12.html"
+    },
+    {
+        "title": "Game khởi động – Câu đố mẹo (Lớp 6–7)",
+        "group": "Game Clevai",
+        "file": "Game_Clevai/Game2_Cau_do_meo_Lop6-7.html"
+    },
+    {
+        "title": "Game khởi động – Câu đố mẹo (Lớp 8–9)",
+        "group": "Game Clevai",
+        "file": "Game_Clevai/Game2_Cau_do_meo_Lop8-9.html"
+    },
+    {
+        "title": "Game khởi động – Câu đố mẹo (Lớp 10–12)",
+        "group": "Game Clevai",
+        "file": "Game_Clevai/Game2_Cau_do_meo_Lop10-12.html"
+    },
+    {
+        "title": "Game khởi động – Logic kéo thả (Lớp 6–7)",
+        "group": "Game Clevai",
+        "file": "Game_Clevai/Game3_Logic_keo_tha_Lop6-7.html"
+    },
+    {
+        "title": "Game khởi động – Logic kéo thả (Lớp 8–9)",
+        "group": "Game Clevai",
+        "file": "Game_Clevai/Game3_Logic_keo_tha_Lop8-9.html"
+    },
+    {
+        "title": "Game khởi động – Logic kéo thả (Lớp 10–12)",
+        "group": "Game Clevai",
+        "file": "Game_Clevai/Game3_Logic_keo_tha_Lop10-12.html"
+    },
+    {
+        "title": "Game giải lao – Đúng hay Sai? (Lớp 6–7)",
+        "group": "Game Clevai",
+        "file": "Game_Clevai/Game4_Dung_hay_Sai_Lop6-7.html"
+    },
+    {
+        "title": "Game giải lao – Đúng hay Sai? (Lớp 8–9)",
+        "group": "Game Clevai",
+        "file": "Game_Clevai/Game4_Dung_hay_Sai_Lop8-9.html"
+    },
+    {
+        "title": "Game giải lao – Đúng hay Sai? (Lớp 10–12)",
+        "group": "Game Clevai",
+        "file": "Game_Clevai/Game4_Dung_hay_Sai_Lop10-12.html"
+    },
+    {
+        "title": "Game giải lao – Phân nhóm siêu tốc (Lớp 6–7)",
+        "group": "Game Clevai",
+        "file": "Game_Clevai/Game5_Phan_nhom_Lop6-7.html"
+    },
+    {
+        "title": "Game giải lao – Phân nhóm siêu tốc (Lớp 8–9)",
+        "group": "Game Clevai",
+        "file": "Game_Clevai/Game5_Phan_nhom_Lop8-9.html"
+    },
+    {
+        "title": "Game giải lao – Phân nhóm siêu tốc (Lớp 10–12)",
+        "group": "Game Clevai",
+        "file": "Game_Clevai/Game5_Phan_nhom_Lop10-12.html"
+    }
 ]
